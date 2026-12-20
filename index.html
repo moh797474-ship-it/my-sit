@@ -8,41 +8,44 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:20px;
- background:radial-gradient(circle at top,#123452,#050b14 65%);
- color:#eaf7ff;font-family:Arial,sans-serif;
- min-height:100vh
+ margin:0;padding:18px;
+ background:radial-gradient(circle at top,#123d5c,#050b14 70%);
+ color:#eaf7ff;font-family:Arial,sans-serif;min-height:100vh
 }
-header{text-align:center;padding:28px 10px}
-.logo{font-size:38px;color:#22c9ff}
-h1{color:#29caff;font-size:25px;letter-spacing:2px}
-.sub{color:#91aabd;font-size:13px}
+header{text-align:center;padding:25px 5px}
+.logo{font-size:42px;color:#22c9ff}
+h1{font-size:23px;color:#29caff;letter-spacing:1px}
+.sub{color:#91aabd;font-size:12px}
 .card{
- max-width:520px;margin:18px auto;padding:23px;
+ max-width:540px;margin:17px auto;padding:21px;
  background:#0c1b2b;border:1px solid #17658b;
- border-radius:17px;box-shadow:0 12px 40px #0008
+ border-radius:16px;box-shadow:0 12px 40px #0008
 }
 h2{font-size:17px;color:#38caff}
 p{color:#a9bfd0;line-height:1.6;font-size:14px}
 button{
- width:100%;padding:15px;margin-top:12px;
+ width:100%;padding:14px;margin-top:11px;
  border:0;border-radius:9px;background:#079bd0;
- color:white;font-size:15px;font-weight:bold
+ color:white;font-size:14px;font-weight:bold;cursor:pointer
 }
-button.secondary{background:#18344c}
+.secondary{background:#18344c}
+.stop{background:#a83242}
 .item{
- padding:13px;margin:9px 0;background:#10263a;
+ padding:12px;margin:8px 0;background:#10263a;
  border:1px solid #1a405a;border-radius:9px;
  overflow-wrap:anywhere
 }
 .item b{display:block;color:#35caff;margin-bottom:6px}
 .item span{color:#dceaf5;font-size:13px}
 .badge{color:#42e4a3;font-size:12px}
-footer{text-align:center;color:#668398;font-size:12px;padding:25px}
 .hidden{display:none}
+.status{padding:12px;background:#10263a;border-radius:9px;
+ color:#42e4a3;font-size:13px;margin-top:10px}
+footer{text-align:center;color:#668398;font-size:12px;padding:25px}
 </style>
 </head>
 <body>
+
 <header>
  <div class="logo">⌁</div>
  <h1>KHALID DEVICE SCANNER</h1>
@@ -50,54 +53,66 @@ footer{text-align:center;color:#668398;font-size:12px;padding:25px}
  <p class="badge">● PRIVACY-FIRST SCANNER</p>
 </header>
 
-<main class="card">
+<section class="card">
  <h2>Welcome, Device Owner</h2>
- <p>
- Scan your device to view basic browser and hardware
- information. Nothing is collected without your consent.
- </p>
- <button onclick="scan()">ALLOW & SCAN DEVICE</button>
+ <p>View basic information about your device. Nothing is shared without your permission.</p>
+ <button onclick="scan()">SCAN MY DEVICE</button>
  <div id="result" class="hidden">
   <h2>DEVICE REPORT</h2>
   <div id="details"></div>
-  <button class="secondary" onclick="downloadReport()">
-   DOWNLOAD MY REPORT
-  </button>
+  <button class="secondary" onclick="downloadReport()">DOWNLOAD REPORT</button>
  </div>
-</main>
+</section>
 
 <section class="card">
- <h2>Privacy & Permissions</h2>
+ <h2>📍 LIVE LOCATION</h2>
  <p>
- This scanner displays information available to your browser.
- It cannot read your IMEI, serial number, passwords,
+ You can voluntarily share your current location for up to
+ 30 minutes. Your browser will ask for location permission.
+ You can stop sharing at any time.
+ </p>
+ <button onclick="startLocation()">SHARE MY LOCATION</button>
+ <button class="stop" onclick="stopLocation()">STOP SHARING</button>
+ <div id="locationStatus" class="status">Location sharing is OFF.</div>
+ <div id="locationData"></div>
+</section>
+
+<section class="card">
+ <h2>PRIVACY & PERMISSIONS</h2>
+ <p>
+ Location is shared only after your explicit action and browser permission.
+ Sharing stops automatically after 30 minutes or when you stop it.
+ </p>
+ <p>
+ This page cannot read your IMEI, serial number, passwords,
  private files or information from other applications.
  </p>
- <p>Location is not requested. Reports stay on this device.</p>
+ <p>Reports and location are not sent to an administrator by this standalone version.</p>
 </section>
 
 <footer>KHALID DEVICE SCANNER · 2026</footer>
 
 <script>
 let report={};
+let watchId=null;
+let stopTimer=null;
+let sharing=false;
 
 function scan(){
- if(!confirm(
-  "Do you agree to display basic device information on this screen?"
- ))return;
+ if(!confirm("Do you agree to display basic device information on this screen?"))return;
 
  report={
-  "Browser":navigator.userAgent,
-  "Language":navigator.language,
-  "Platform":navigator.platform||"Unavailable",
-  "Screen Resolution":screen.width+" × "+screen.height,
-  "Available Screen":screen.availWidth+" × "+screen.availHeight,
-  "Pixel Ratio":window.devicePixelRatio,
-  "Timezone":Intl.DateTimeFormat().resolvedOptions().timeZone,
-  "Internet":navigator.onLine?"Online":"Offline",
-  "Touch Support":("ontouchstart" in window)?"Yes":"No",
-  "Cookies Enabled":navigator.cookieEnabled?"Yes":"No",
-  "Date":new Date().toLocaleString()
+  Browser:navigator.userAgent,
+  Language:navigator.language,
+  Platform:navigator.platform||"Unavailable",
+  Screen:screen.width+" × "+screen.height,
+  AvailableScreen:screen.availWidth+" × "+screen.availHeight,
+  PixelRatio:devicePixelRatio,
+  Timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+  Internet:navigator.onLine?"Online":"Offline",
+  Touch:("ontouchstart" in window)?"Yes":"No",
+  Cookies:navigator.cookieEnabled?"Yes":"No",
+  Date:new Date().toLocaleString()
  };
 
  const details=document.getElementById("details");
@@ -106,22 +121,92 @@ function scan(){
  Object.entries(report).forEach(([key,value])=>{
   const item=document.createElement("div");
   item.className="item";
-  const title=document.createElement("b");
-  title.textContent=key;
-  const content=document.createElement("span");
-  content.textContent=value;
-  item.append(title,content);
-  details.appendChild(item);
+  const b=document.createElement("b");
+  b.textContent=key;
+  const span=document.createElement("span");
+  span.textContent=value;
+  item.append(b,span);
+  details.append(item);
  });
 
  document.getElementById("result").classList.remove("hidden");
 }
 
-function downloadReport(){
- const file=new Blob(
-  [JSON.stringify(report,null,2)],
-  {type:"application/json"}
+function startLocation(){
+ if(!navigator.geolocation){
+  setStatus("Location is not supported by this browser.");
+  return;
+ }
+
+ if(sharing)return;
+
+ if(!confirm(
+ "Do you agree to share your live location on this screen for up to 30 minutes? You can stop at any time."
+ ))return;
+
+ navigator.geolocation.getCurrentPosition(
+  position=>{
+   sharing=true;
+   showLocation(position);
+
+   watchId=navigator.geolocation.watchPosition(
+    showLocation,
+    locationError,
+    {enableHighAccuracy:false,maximumAge:10000,timeout:20000}
+   );
+
+   stopTimer=setTimeout(stopLocation,30*60*1000);
+   setStatus("Location sharing is ON. It will stop within 30 minutes.");
+  },
+  locationError,
+  {enableHighAccuracy:false,timeout:20000}
  );
+}
+
+function showLocation(position){
+ if(!sharing && watchId===null)return;
+
+ const lat=position.coords.latitude;
+ const lon=position.coords.longitude;
+
+ document.getElementById("locationData").innerHTML=
+  '<div class="item"><b>Latitude</b><span>'+lat.toFixed(5)+'</span></div>'+
+  '<div class="item"><b>Longitude</b><span>'+lon.toFixed(5)+'</span></div>'+
+  '<div class="item"><b>Accuracy</b><span>About '+Math.round(position.coords.accuracy)+' meters</span></div>'+
+  '<div class="item"><b>Updated</b><span>'+new Date().toLocaleTimeString()+'</span></div>';
+
+ setStatus("Location is being displayed on this device.");
+}
+
+function locationError(error){
+ const messages={
+  1:"Location permission was denied.",
+  2:"Location is currently unavailable.",
+  3:"Location request timed out."
+ };
+ setStatus(messages[error.code]||"Could not get location.");
+}
+
+function stopLocation(){
+ if(watchId!==null){
+  navigator.geolocation.clearWatch(watchId);
+  watchId=null;
+ }
+ if(stopTimer){
+  clearTimeout(stopTimer);
+  stopTimer=null;
+ }
+ sharing=false;
+ setStatus("Location sharing is OFF.");
+ document.getElementById("locationData").replaceChildren();
+}
+
+function setStatus(message){
+ document.getElementById("locationStatus").textContent=message;
+}
+
+function downloadReport(){
+ const file=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(file);
  const a=document.createElement("a");
  a.href=url;
