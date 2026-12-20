@@ -1,219 +1,174 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KHALID DEVICE SCANNER</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:18px;
- background:radial-gradient(circle at top,#123d5c,#050b14 70%);
- color:#eaf7ff;font-family:Arial,sans-serif;min-height:100vh
+  margin:0;padding:20px;
+  background:#07111f;color:#eaf4ff;
+  font-family:Arial,sans-serif;
 }
-header{text-align:center;padding:25px 5px}
-.logo{font-size:42px;color:#22c9ff}
-h1{font-size:23px;color:#29caff;letter-spacing:1px}
-.sub{color:#91aabd;font-size:12px}
+main{max-width:520px;margin:25px auto}
+header{text-align:center;margin-bottom:25px}
+h1{color:#42b9ff;font-size:25px}
 .card{
- max-width:540px;margin:17px auto;padding:21px;
- background:#0c1b2b;border:1px solid #17658b;
- border-radius:16px;box-shadow:0 12px 40px #0008
+  background:#101f32;border:1px solid #24415e;
+  border-radius:16px;padding:18px;margin:15px 0;
 }
-h2{font-size:17px;color:#38caff}
-p{color:#a9bfd0;line-height:1.6;font-size:14px}
 button{
- width:100%;padding:14px;margin-top:11px;
- border:0;border-radius:9px;background:#079bd0;
- color:white;font-size:14px;font-weight:bold;cursor:pointer
+  width:100%;padding:14px;margin-top:10px;
+  border:0;border-radius:10px;
+  background:#087fce;color:white;
+  font-weight:bold;font-size:15px;
 }
-.secondary{background:#18344c}
-.stop{background:#a83242}
+.secondary{background:#24506f}
+.stop{background:#b93645}
 .item{
- padding:12px;margin:8px 0;background:#10263a;
- border:1px solid #1a405a;border-radius:9px;
- overflow-wrap:anywhere
+  display:flex;justify-content:space-between;
+  gap:12px;padding:10px 0;
+  border-bottom:1px solid #263d54;
+  overflow-wrap:anywhere;
 }
-.item b{display:block;color:#35caff;margin-bottom:6px}
-.item span{color:#dceaf5;font-size:13px}
-.badge{color:#42e4a3;font-size:12px}
-.hidden{display:none}
-.status{padding:12px;background:#10263a;border-radius:9px;
- color:#42e4a3;font-size:13px;margin-top:10px}
-footer{text-align:center;color:#668398;font-size:12px;padding:25px}
+.item span:first-child{color:#8db9dc}
+.value{color:#fff;text-align:right}
+small{color:#9eb5ca;line-height:1.6}
+#status{color:#58d69a;margin-top:12px}
 </style>
 </head>
 <body>
-
+<main>
 <header>
- <div class="logo">⌁</div>
- <h1>KHALID DEVICE SCANNER</h1>
- <div class="sub">DEVICE INFORMATION SYSTEM</div>
- <p class="badge">● PRIVACY-FIRST SCANNER</p>
+<h1>KHALID DEVICE SCANNER</h1>
+<p>Device information and privacy dashboard</p>
 </header>
 
 <section class="card">
- <h2>Welcome, Device Owner</h2>
- <p>View basic information about your device. Nothing is shared without your permission.</p>
- <button onclick="scan()">SCAN MY DEVICE</button>
- <div id="result" class="hidden">
-  <h2>DEVICE REPORT</h2>
-  <div id="details"></div>
-  <button class="secondary" onclick="downloadReport()">DOWNLOAD REPORT</button>
- </div>
+<h3>Device information</h3>
+<div id="report"><small>Press the button to scan this device.</small></div>
+<button onclick="scan()">SCAN MY DEVICE</button>
 </section>
 
 <section class="card">
- <h2>📍 LIVE LOCATION</h2>
- <p>
- You can voluntarily share your current location for up to
- 30 minutes. Your browser will ask for location permission.
- You can stop sharing at any time.
- </p>
- <button onclick="startLocation()">SHARE MY LOCATION</button>
- <button class="stop" onclick="stopLocation()">STOP SHARING</button>
- <div id="locationStatus" class="status">Location sharing is OFF.</div>
- <div id="locationData"></div>
+<h3>Privacy & consent</h3>
+<p><small>
+Your device information will only be shared after you review
+the information and explicitly agree. No hidden collection.
+</small></p>
+<label>
+<input type="checkbox" id="consent">
+I agree to share the displayed device information.
+</label>
+<button onclick="shareReport()">SHARE MY REPORT</button>
+<p id="status"></p>
 </section>
 
 <section class="card">
- <h2>PRIVACY & PERMISSIONS</h2>
- <p>
- Location is shared only after your explicit action and browser permission.
- Sharing stops automatically after 30 minutes or when you stop it.
- </p>
- <p>
- This page cannot read your IMEI, serial number, passwords,
- private files or information from other applications.
- </p>
- <p>Reports and location are not sent to an administrator by this standalone version.</p>
+<h3>Live location</h3>
+<p><small>
+Location sharing is optional. Your browser will ask for
+permission. Sharing stops automatically after 30 minutes.
+</small></p>
+<label>
+<input type="checkbox" id="locationConsent">
+I agree to share my location for up to 30 minutes.
+</label>
+<button onclick="shareLocation()">SHARE MY LOCATION</button>
+<button class="stop" onclick="stopLocation()">STOP SHARING</button>
+<p id="locationStatus"></p>
 </section>
-
-<footer>KHALID DEVICE SCANNER · 2026</footer>
+</main>
 
 <script>
-let report={};
-let watchId=null;
-let stopTimer=null;
-let sharing=false;
+let deviceReport = null;
+let watchId = null;
+let stopTimer = null;
 
 function scan(){
- if(!confirm("Do you agree to display basic device information on this screen?"))return;
+  deviceReport = {
+    browser: navigator.userAgent,
+    language: navigator.language,
+    platform: navigator.platform,
+    screen: screen.width + " x " + screen.height,
+    pixelRatio: window.devicePixelRatio,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    online: navigator.onLine,
+    touch: navigator.maxTouchPoints > 0,
+    cookies: navigator.cookieEnabled,
+    scannedAt: new Date().toISOString()
+  };
 
- report={
-  Browser:navigator.userAgent,
-  Language:navigator.language,
-  Platform:navigator.platform||"Unavailable",
-  Screen:screen.width+" × "+screen.height,
-  AvailableScreen:screen.availWidth+" × "+screen.availHeight,
-  PixelRatio:devicePixelRatio,
-  Timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
-  Internet:navigator.onLine?"Online":"Offline",
-  Touch:("ontouchstart" in window)?"Yes":"No",
-  Cookies:navigator.cookieEnabled?"Yes":"No",
-  Date:new Date().toLocaleString()
- };
-
- const details=document.getElementById("details");
- details.replaceChildren();
-
- Object.entries(report).forEach(([key,value])=>{
-  const item=document.createElement("div");
-  item.className="item";
-  const b=document.createElement("b");
-  b.textContent=key;
-  const span=document.createElement("span");
-  span.textContent=value;
-  item.append(b,span);
-  details.append(item);
- });
-
- document.getElementById("result").classList.remove("hidden");
+  document.getElementById("report").innerHTML =
+    Object.entries(deviceReport).map(([key,value]) =>
+      `<div class="item"><span>${key}</span><span class="value">${String(value)}</span></div>`
+    ).join("");
+  document.getElementById("status").textContent =
+    "Scan complete. Review the information before sharing.";
 }
 
-function startLocation(){
- if(!navigator.geolocation){
-  setStatus("Location is not supported by this browser.");
-  return;
- }
+async function shareReport(){
+  if(!deviceReport) scan();
 
- if(sharing)return;
+  if(!document.getElementById("consent").checked){
+    alert("Please agree before sharing your report.");
+    return;
+  }
 
- if(!confirm(
- "Do you agree to share your live location on this screen for up to 30 minutes? You can stop at any time."
- ))return;
-
- navigator.geolocation.getCurrentPosition(
-  position=>{
-   sharing=true;
-   showLocation(position);
-
-   watchId=navigator.geolocation.watchPosition(
-    showLocation,
-    locationError,
-    {enableHighAccuracy:false,maximumAge:10000,timeout:20000}
-   );
-
-   stopTimer=setTimeout(stopLocation,30*60*1000);
-   setStatus("Location sharing is ON. It will stop within 30 minutes.");
-  },
-  locationError,
-  {enableHighAccuracy:false,timeout:20000}
- );
+  document.getElementById("status").textContent =
+    "This demo displays the report locally. No data has been sent to a server.";
 }
 
-function showLocation(position){
- if(!sharing && watchId===null)return;
+function shareLocation(){
+  if(!document.getElementById("locationConsent").checked){
+    alert("Please agree to location sharing first.");
+    return;
+  }
 
- const lat=position.coords.latitude;
- const lon=position.coords.longitude;
+  if(!navigator.geolocation){
+    document.getElementById("locationStatus").textContent =
+      "Geolocation is not supported by this browser.";
+    return;
+  }
 
- document.getElementById("locationData").innerHTML=
-  '<div class="item"><b>Latitude</b><span>'+lat.toFixed(5)+'</span></div>'+
-  '<div class="item"><b>Longitude</b><span>'+lon.toFixed(5)+'</span></div>'+
-  '<div class="item"><b>Accuracy</b><span>About '+Math.round(position.coords.accuracy)+' meters</span></div>'+
-  '<div class="item"><b>Updated</b><span>'+new Date().toLocaleTimeString()+'</span></div>';
+  if(watchId !== null) return;
 
- setStatus("Location is being displayed on this device.");
-}
+  watchId = navigator.geolocation.watchPosition(
+    position => {
+      const {latitude,longitude,accuracy} = position.coords;
+      document.getElementById("locationStatus").textContent =
+        `Sharing active. Latitude: ${latitude.toFixed(5)}, ` +
+        `Longitude: ${longitude.toFixed(5)}, Accuracy: ${Math.round(accuracy)}m`;
+    },
+    error => {
+      document.getElementById("locationStatus").textContent =
+        "Location unavailable or permission denied.";
+      stopLocation();
+    },
+    {enableHighAccuracy:true,maximumAge:0,timeout:15000}
+  );
 
-function locationError(error){
- const messages={
-  1:"Location permission was denied.",
-  2:"Location is currently unavailable.",
-  3:"Location request timed out."
- };
- setStatus(messages[error.code]||"Could not get location.");
+  stopTimer = setTimeout(stopLocation,30*60*1000);
+  document.getElementById("locationStatus").textContent =
+    "Location sharing requested. Press STOP SHARING to end it.";
 }
 
 function stopLocation(){
- if(watchId!==null){
-  navigator.geolocation.clearWatch(watchId);
-  watchId=null;
- }
- if(stopTimer){
-  clearTimeout(stopTimer);
-  stopTimer=null;
- }
- sharing=false;
- setStatus("Location sharing is OFF.");
- document.getElementById("locationData").replaceChildren();
+  if(watchId !== null){
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  if(stopTimer !== null){
+    clearTimeout(stopTimer);
+    stopTimer = null;
+  }
+  document.getElementById("locationStatus").textContent =
+    "Location sharing stopped.";
+  document.getElementById("locationConsent").checked = false;
 }
 
-function setStatus(message){
- document.getElementById("locationStatus").textContent=message;
-}
-
-function downloadReport(){
- const file=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
- const url=URL.createObjectURL(file);
- const a=document.createElement("a");
- a.href=url;
- a.download="KHALID-device-report.json";
- a.click();
- URL.revokeObjectURL(url);
-}
+window.addEventListener("pagehide",stopLocation);
 </script>
 </body>
 </html>
