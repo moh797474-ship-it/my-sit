@@ -3,71 +3,132 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KHALID DEVICE SCANNER</title>
 <style>
-body {
-  background:#07111d;
-  color:white;
-  font-family:Arial;
-  padding:20px;
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ background:radial-gradient(circle at top,#123452,#050b14 65%);
+ color:#eaf7ff;font-family:Arial,sans-serif;
+ min-height:100vh
 }
-.card {
-  max-width:450px;
-  margin:40px auto;
-  padding:22px;
-  background:#102238;
-  border:1px solid #168ac0;
-  border-radius:15px;
+header{text-align:center;padding:28px 10px}
+.logo{font-size:38px;color:#22c9ff}
+h1{color:#29caff;font-size:25px;letter-spacing:2px}
+.sub{color:#91aabd;font-size:13px}
+.card{
+ max-width:520px;margin:18px auto;padding:23px;
+ background:#0c1b2b;border:1px solid #17658b;
+ border-radius:17px;box-shadow:0 12px 40px #0008
 }
-h1 {color:#21c8ff;text-align:center}
-p {line-height:1.6;color:#c5d5e5}
-button {
-  width:100%;
-  padding:14px;
-  background:#079bd0;
-  color:white;
-  border:0;
-  border-radius:8px;
-  font-size:17px;
+h2{font-size:17px;color:#38caff}
+p{color:#a9bfd0;line-height:1.6;font-size:14px}
+button{
+ width:100%;padding:15px;margin-top:12px;
+ border:0;border-radius:9px;background:#079bd0;
+ color:white;font-size:15px;font-weight:bold
 }
+button.secondary{background:#18344c}
+.item{
+ padding:13px;margin:9px 0;background:#10263a;
+ border:1px solid #1a405a;border-radius:9px;
+ overflow-wrap:anywhere
+}
+.item b{display:block;color:#35caff;margin-bottom:6px}
+.item span{color:#dceaf5;font-size:13px}
+.badge{color:#42e4a3;font-size:12px}
+footer{text-align:center;color:#668398;font-size:12px;padding:25px}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<div class="card">
-<h1>KHALID DEVICE SCANNER</h1>
-<p>Welcome to Device Scanner.</p>
-<p>
-This demo displays basic device information
-after your permission.
-</p>
-<button onclick="scan()">Allow & Scan</button>
-<div id="result"></div>
-</div>
+<header>
+ <div class="logo">⌁</div>
+ <h1>KHALID DEVICE SCANNER</h1>
+ <div class="sub">DEVICE INFORMATION SYSTEM</div>
+ <p class="badge">● PRIVACY-FIRST SCANNER</p>
+</header>
+
+<main class="card">
+ <h2>Welcome, Device Owner</h2>
+ <p>
+ Scan your device to view basic browser and hardware
+ information. Nothing is collected without your consent.
+ </p>
+ <button onclick="scan()">ALLOW & SCAN DEVICE</button>
+ <div id="result" class="hidden">
+  <h2>DEVICE REPORT</h2>
+  <div id="details"></div>
+  <button class="secondary" onclick="downloadReport()">
+   DOWNLOAD MY REPORT
+  </button>
+ </div>
+</main>
+
+<section class="card">
+ <h2>Privacy & Permissions</h2>
+ <p>
+ This scanner displays information available to your browser.
+ It cannot read your IMEI, serial number, passwords,
+ private files or information from other applications.
+ </p>
+ <p>Location is not requested. Reports stay on this device.</p>
+</section>
+
+<footer>KHALID DEVICE SCANNER · 2026</footer>
 
 <script>
-function scan() {
- if (!confirm("Do you agree to display basic device information?")) return;
+let report={};
 
- const info = {
-  Browser: navigator.userAgent,
-  Language: navigator.language,
-  Screen: screen.width + " x " + screen.height,
-  Platform: navigator.platform,
-  Timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  Internet: navigator.onLine ? "Online" : "Offline"
+function scan(){
+ if(!confirm(
+  "Do you agree to display basic device information on this screen?"
+ ))return;
+
+ report={
+  "Browser":navigator.userAgent,
+  "Language":navigator.language,
+  "Platform":navigator.platform||"Unavailable",
+  "Screen Resolution":screen.width+" × "+screen.height,
+  "Available Screen":screen.availWidth+" × "+screen.availHeight,
+  "Pixel Ratio":window.devicePixelRatio,
+  "Timezone":Intl.DateTimeFormat().resolvedOptions().timeZone,
+  "Internet":navigator.onLine?"Online":"Offline",
+  "Touch Support":("ontouchstart" in window)?"Yes":"No",
+  "Cookies Enabled":navigator.cookieEnabled?"Yes":"No",
+  "Date":new Date().toLocaleString()
  };
 
- const result = document.getElementById("result");
- result.innerHTML = "<h3>Device Report</h3>";
+ const details=document.getElementById("details");
+ details.replaceChildren();
 
- for (const key in info) {
-  const p = document.createElement("p");
-  p.textContent = key + ": " + info[key];
-  result.appendChild(p);
- }
+ Object.entries(report).forEach(([key,value])=>{
+  const item=document.createElement("div");
+  item.className="item";
+  const title=document.createElement("b");
+  title.textContent=key;
+  const content=document.createElement("span");
+  content.textContent=value;
+  item.append(title,content);
+  details.appendChild(item);
+ });
+
+ document.getElementById("result").classList.remove("hidden");
+}
+
+function downloadReport(){
+ const file=new Blob(
+  [JSON.stringify(report,null,2)],
+  {type:"application/json"}
+ );
+ const url=URL.createObjectURL(file);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="KHALID-device-report.json";
+ a.click();
+ URL.revokeObjectURL(url);
 }
 </script>
 </body>
 </html>
-
