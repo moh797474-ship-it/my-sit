@@ -1,0 +1,15 @@
+KHALID DEVICE SCANNER
+
+Advanced Device Information System.
+
+A privacy-first device scanner that displays basic device information with the user's consent.
+
+Features
+
+- Browser information
+- Screen resolution
+- Device platform
+- Battery status (if supported)
+- Optional location permission
+
+Privacy: Information is stored locally on the device in this version.
