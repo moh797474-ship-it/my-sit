@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KHALID DEVICE SCANNER</title>
+<style>
+body {
+  background:#07111d;
+  color:white;
+  font-family:Arial;
+  padding:20px;
+}
+.card {
+  max-width:450px;
+  margin:40px auto;
+  padding:22px;
+  background:#102238;
+  border:1px solid #168ac0;
+  border-radius:15px;
+}
+h1 {color:#21c8ff;text-align:center}
+p {line-height:1.6;color:#c5d5e5}
+button {
+  width:100%;
+  padding:14px;
+  background:#079bd0;
+  color:white;
+  border:0;
+  border-radius:8px;
+  font-size:17px;
+}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>KHALID DEVICE SCANNER</h1>
+<p>Welcome to Device Scanner.</p>
+<p>
+This demo displays basic device information
+after your permission.
+</p>
+<button onclick="scan()">Allow & Scan</button>
+<div id="result"></div>
+</div>
+
+<script>
+function scan() {
+ if (!confirm("Do you agree to display basic device information?")) return;
+
+ const info = {
+  Browser: navigator.userAgent,
+  Language: navigator.language,
+  Screen: screen.width + " x " + screen.height,
+  Platform: navigator.platform,
+  Timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  Internet: navigator.onLine ? "Online" : "Offline"
+ };
+
+ const result = document.getElementById("result");
+ result.innerHTML = "<h3>Device Report</h3>";
+
+ for (const key in info) {
+  const p = document.createElement("p");
+  p.textContent = key + ": " + info[key];
+  result.appendChild(p);
+ }
+}
+</script>
+</body>
+</html>
+
