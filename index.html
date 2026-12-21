@@ -1,41 +1,40 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KHALID DEVICE SCANNER</title>
 <style>
 *{box-sizing:border-box}
 body{
-  margin:0;padding:20px;
-  background:#07111f;color:#eaf4ff;
-  font-family:Arial,sans-serif;
+ margin:0;padding:20px;background:#07111f;
+ color:#eaf4ff;font-family:Arial,sans-serif
 }
 main{max-width:520px;margin:25px auto}
-header{text-align:center;margin-bottom:25px}
+header{text-align:center}
 h1{color:#42b9ff;font-size:25px}
 .card{
-  background:#101f32;border:1px solid #24415e;
-  border-radius:16px;padding:18px;margin:15px 0;
+ background:#101f32;border:1px solid #24415e;
+ border-radius:16px;padding:18px;margin:15px 0
 }
 button{
-  width:100%;padding:14px;margin-top:10px;
-  border:0;border-radius:10px;
-  background:#087fce;color:white;
-  font-weight:bold;font-size:15px;
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:10px;background:#087fce;
+ color:white;font-weight:bold;font-size:15px
 }
-.secondary{background:#24506f}
 .stop{background:#b93645}
 .item{
-  display:flex;justify-content:space-between;
-  gap:12px;padding:10px 0;
-  border-bottom:1px solid #263d54;
-  overflow-wrap:anywhere;
+ display:flex;justify-content:space-between;
+ gap:12px;padding:10px 0;
+ border-bottom:1px solid #263d54;
+ overflow-wrap:anywhere
 }
 .item span:first-child{color:#8db9dc}
-.value{color:#fff;text-align:right}
-small{color:#9eb5ca;line-height:1.6}
-#status{color:#58d69a;margin-top:12px}
+.value{text-align:right}
+small{color:#9eb5ca;line-height:1.7}
+.status{color:#58d69a;overflow-wrap:anywhere}
+label{line-height:1.8}
 </style>
 </head>
 <body>
@@ -47,128 +46,299 @@ small{color:#9eb5ca;line-height:1.6}
 
 <section class="card">
 <h3>Device information</h3>
-<div id="report"><small>Press the button to scan this device.</small></div>
+<div id="report"><small>Press scan to view your device information.</small></div>
 <button onclick="scan()">SCAN MY DEVICE</button>
 </section>
 
 <section class="card">
-<h3>Privacy & consent</h3>
+<h3>Privacy and consent</h3>
 <p><small>
-Your device information will only be shared after you review
-the information and explicitly agree. No hidden collection.
+Your report is sent to the project owner only after you agree.
+Location sharing is optional and requires separate consent.
 </small></p>
+
 <label>
 <input type="checkbox" id="consent">
-I agree to share the displayed device information.
+I agree to send my displayed device report.
 </label>
+<br>
+<label>
+<input type="checkbox" id="locationConsent">
+I also agree to share my location for up to 30 minutes.
+</label>
+
 <button onclick="shareReport()">SHARE MY REPORT</button>
-<p id="status"></p>
+<p id="status" class="status"></p>
 </section>
 
 <section class="card">
-<h3>Live location</h3>
+<h3>Location sharing</h3>
 <p><small>
-Location sharing is optional. Your browser will ask for
-permission. Sharing stops automatically after 30 minutes.
+Location is shared only after your consent.
+You can stop sharing at any time.
 </small></p>
-<label>
-<input type="checkbox" id="locationConsent">
-I agree to share my location for up to 30 minutes.
-</label>
-<button onclick="shareLocation()">SHARE MY LOCATION</button>
 <button class="stop" onclick="stopLocation()">STOP SHARING</button>
-<p id="locationStatus"></p>
+<p id="locationStatus" class="status"></p>
 </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL =
+ "https://rdljobxblvsaazaxrapf.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+ "PUT_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE";
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_PUBLISHABLE_KEY,
+ {
+  auth:{
+   persistSession:true,
+   autoRefreshToken:true
+  }
+ }
+);
+
 let deviceReport = null;
+let reportId = null;
 let watchId = null;
 let stopTimer = null;
+let locationApproved = false;
+let sharingLocation = false;
+
+function showMessage(id,message){
+ document.getElementById(id).textContent = message;
+}
 
 function scan(){
-  deviceReport = {
-    browser: navigator.userAgent,
-    language: navigator.language,
-    platform: navigator.platform,
-    screen: screen.width + " x " + screen.height,
-    pixelRatio: window.devicePixelRatio,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    online: navigator.onLine,
-    touch: navigator.maxTouchPoints > 0,
-    cookies: navigator.cookieEnabled,
-    scannedAt: new Date().toISOString()
-  };
+ deviceReport = {
+  browser:navigator.userAgent,
+  language:navigator.language,
+  platform:navigator.platform,
+  screen_resolution:
+   screen.width+" x "+screen.height,
+  pixel_ratio:window.devicePixelRatio,
+  timezone:Intl.DateTimeFormat()
+   .resolvedOptions().timeZone,
+  online:navigator.onLine,
+  touch_supported:navigator.maxTouchPoints>0
+ };
 
-  document.getElementById("report").innerHTML =
-    Object.entries(deviceReport).map(([key,value]) =>
-      `<div class="item"><span>${key}</span><span class="value">${String(value)}</span></div>`
-    ).join("");
-  document.getElementById("status").textContent =
-    "Scan complete. Review the information before sharing.";
+ const area=document.getElementById("report");
+ area.replaceChildren();
+
+ Object.entries(deviceReport).forEach(([key,value])=>{
+  const item=document.createElement("div");
+  item.className="item";
+
+  const name=document.createElement("span");
+  name.textContent=key;
+
+  const val=document.createElement("span");
+  val.className="value";
+  val.textContent=String(value);
+
+  item.append(name,val);
+  area.appendChild(item);
+ });
+
+ showMessage("status","Scan complete. Review before sharing.");
+}
+
+async function getAnonymousSession(){
+ const {data,error}=await db.auth.getSession();
+ if(error) throw error;
+
+ if(data.session) return data.session;
+
+ const result=await db.auth.signInAnonymously();
+ if(result.error) throw result.error;
+
+ return result.data.session;
 }
 
 async function shareReport(){
-  if(!deviceReport) scan();
+ if(!document.getElementById("consent").checked){
+  alert("Please agree before sending your report.");
+  return;
+ }
 
-  if(!document.getElementById("consent").checked){
-    alert("Please agree before sharing your report.");
-    return;
-  }
+ if(!deviceReport) scan();
 
-  document.getElementById("status").textContent =
-    "This demo displays the report locally. No data has been sent to a server.";
-}
+ const wantsLocation=
+  document.getElementById("locationConsent").checked;
 
-function shareLocation(){
-  if(!document.getElementById("locationConsent").checked){
-    alert("Please agree to location sharing first.");
-    return;
-  }
+ try{
+  showMessage("status","Connecting securely...");
 
-  if(!navigator.geolocation){
-    document.getElementById("locationStatus").textContent =
-      "Geolocation is not supported by this browser.";
-    return;
-  }
+  await getAnonymousSession();
 
-  if(watchId !== null) return;
-
-  watchId = navigator.geolocation.watchPosition(
-    position => {
-      const {latitude,longitude,accuracy} = position.coords;
-      document.getElementById("locationStatus").textContent =
-        `Sharing active. Latitude: ${latitude.toFixed(5)}, ` +
-        `Longitude: ${longitude.toFixed(5)}, Accuracy: ${Math.round(accuracy)}m`;
-    },
-    error => {
-      document.getElementById("locationStatus").textContent =
-        "Location unavailable or permission denied.";
-      stopLocation();
-    },
-    {enableHighAccuracy:true,maximumAge:0,timeout:15000}
+  const {data,error}=await db.functions.invoke(
+   "submit-device-report",
+   {
+    body:{
+     action:"report",
+     consent:true,
+     locationConsent:wantsLocation,
+     report:deviceReport
+    }
+   }
   );
 
-  stopTimer = setTimeout(stopLocation,30*60*1000);
-  document.getElementById("locationStatus").textContent =
-    "Location sharing requested. Press STOP SHARING to end it.";
+  if(error) throw error;
+  if(!data || !data.ok) {
+   throw new Error(data?.error || "Report failed");
+  }
+
+  reportId=data.reportId;
+  locationApproved=wantsLocation;
+
+  showMessage("status","Your report was sent successfully.");
+
+  if(wantsLocation){
+   startLocation();
+  }else{
+   showMessage(
+    "locationStatus",
+    "Location was not shared."
+   );
+  }
+
+ }catch(error){
+  showMessage(
+   "status",
+   "Error: "+(error.message || "Could not send report")
+  );
+ }
 }
 
-function stopLocation(){
-  if(watchId !== null){
-    navigator.geolocation.clearWatch(watchId);
-    watchId = null;
+function startLocation(){
+ if(!locationApproved || !reportId){
+  showMessage(
+   "locationStatus",
+   "Submit a report with location consent first."
+  );
+  return;
+ }
+
+ if(!navigator.geolocation){
+  showMessage("locationStatus","Geolocation is unavailable.");
+  return;
+ }
+
+ if(sharingLocation) return;
+
+ sharingLocation=true;
+
+ watchId=navigator.geolocation.watchPosition(
+  async position=>{
+   if(!sharingLocation) return;
+
+   try{
+    const {latitude,longitude,accuracy}=
+     position.coords;
+
+    const {data,error}=await db.functions.invoke(
+     "submit-device-report",
+     {
+      body:{
+       action:"location",
+       reportId:reportId,
+       latitude:latitude,
+       longitude:longitude,
+       accuracy:accuracy
+      }
+     }
+    );
+
+    if(error) throw error;
+    if(!data || !data.ok) {
+     throw new Error(data?.error || "Location failed");
+    }
+
+    showMessage(
+     "locationStatus",
+     "Location sharing is active. You can stop it anytime."
+    );
+
+   }catch(error){
+    showMessage(
+     "locationStatus",
+     "Location error: "+error.message
+    );
+    stopLocation();
+   }
+  },
+  error=>{
+   showMessage(
+    "locationStatus",
+    "Location permission denied or unavailable."
+   );
+   stopLocation();
+  },
+  {
+   enableHighAccuracy:true,
+   maximumAge:0,
+   timeout:15000
   }
-  if(stopTimer !== null){
-    clearTimeout(stopTimer);
-    stopTimer = null;
-  }
-  document.getElementById("locationStatus").textContent =
-    "Location sharing stopped.";
-  document.getElementById("locationConsent").checked = false;
+ );
+
+ stopTimer=setTimeout(stopLocation,30*60*1000);
+
+ showMessage(
+  "locationStatus",
+  "Waiting for browser location permission..."
+ );
 }
 
-window.addEventListener("pagehide",stopLocation);
+async function stopLocation(){
+ sharingLocation=false;
+
+ if(watchId!==null){
+  navigator.geolocation.clearWatch(watchId);
+  watchId=null;
+ }
+
+ if(stopTimer!==null){
+  clearTimeout(stopTimer);
+  stopTimer=null;
+ }
+
+ if(reportId && locationApproved){
+  try{
+   await getAnonymousSession();
+
+   const {error}=await db.functions.invoke(
+    "submit-device-report",
+    {
+     body:{
+      action:"stop",
+      reportId:reportId
+     }
+    }
+   );
+
+   if(error) throw error;
+
+   showMessage(
+    "locationStatus",
+    "Location sharing stopped."
+   );
+  }catch(error){
+   showMessage(
+    "locationStatus",
+    "Could not confirm stop: "+error.message
+   );
+  }
+ }else{
+  showMessage("locationStatus","Location sharing is stopped.");
+ }
+
+ locationApproved=false;
+ document.getElementById("locationConsent").checked=false;
+}
 </script>
 </body>
 </html>
